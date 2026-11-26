@@ -5,6 +5,13 @@ window.WEDDING_CONFIG = {
   // থিম পছন্দ করুন: "royal" (সবুজ ও সোনালি), "floral" (গোলাপি ও প্যাস্টেল), "minimal" (আধুনিক সাদা-কালো)
   theme: "royal",
 
+  // শুরুতে "আমন্ত্রণপত্র খুলুন" অ্যানিমেটেড কভার পর্দা দেখাবে কি না (true / false)
+  enableWelcomeCover: true,
+
+  // অ্যাডমিন পেজের (admin.html) পিন হ্যাশ (ডিফল্ট পিন: 2027)
+  // admin.html থেকে পিন পরিবর্তন করে নতুন config.js ডাউনলোড করতে পারবেন
+  adminPinHash: "5313e5bf17148de844ff74be3663d47c6e361ca469b30a36337701233c89a15e",
+
   // বর ও কনের নাম
   groomName: "জিহাদ",
   brideName: "মেমুন",
@@ -20,8 +27,8 @@ window.WEDDING_CONFIG = {
 
   // বিয়ের তারিখ ও সময় (কাউন্টডাউনের জন্য ISO ফরম্যাট: YYYY-MM-DDTHH:MM:SS)
   weddingDateISO: "2027-03-12T13:00:00",
-  displayDate: "১১ মার্চ , ২০২৭",
-  displayDayTime: "শুক্রবার, সন্ধ্যা ৭:০০ টা",
+  displayDate: "১২ মার্চ , ২০২৭",
+  displayDayTime: "শুক্রবার, দুপুর ১:০০ টা",
 
   // ভেন্যু ও ঠিকানা
   venueName: "আরডিএফ টাওয়ার, পুলিশ লাইন রোড, বরগুনা।",

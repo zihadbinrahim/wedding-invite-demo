@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wedding Invitation</title>
   <!-- সোশ্যাল মিডিয়া প্রিভিউ (WhatsApp / Messenger) -->
-  <meta property="og:title" content="Wedding Invitation" />
+  <meta property="og:title" content="জিহাদ &amp; মেমুন — বিয়েতে আমন্ত্রণ" />
   <meta property="og:description" content="আমাদের জীবনের বিশেষ দিনে আপনাকে সাদর আমন্ত্রণ!" />
+  <meta property="og:image" content="zihad.jpg" />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,48 +18,61 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="royal">
-  <!-- প্রিভিউ ও কাস্টমাইজেশন টুলবার (বন্ধুদের পাঠানোর আগে সহজেই এডিট ও থিম বদলানোর জন্য) -->
-  <div class="preview-bar" id="previewBar">
-    <div class="theme-pills" aria-label="Theme Switcher">
-      <button type="button" class="pill active" data-set-theme="royal">Royal Gold</button>
-      <button type="button" class="pill" data-set-theme="floral">Floral Pastel</button>
-      <button type="button" class="pill" data-set-theme="minimal">Modern Minimal</button>
+  <!-- অ্যাম্বিয়েন্ট পার্টিকেল ক্যানভাস -->
+  <canvas id="particleCanvas" class="particle-canvas" aria-hidden="true"></canvas>
+
+  <!-- ওয়েলকাম কভার / সিল পর্দা -->
+  <section class="welcome-cover" id="welcomeCover" hidden aria-label="Wedding Invitation Cover">
+    <div class="cover-glow" aria-hidden="true"></div>
+    <div class="cover-card">
+      <div class="ornament cover-ornament" aria-hidden="true">✦ ✦ ✦</div>
+      <p class="cover-tagline" id="coverTagline">বিয়েতে আমন্ত্রণ</p>
+      <h2 class="cover-names">
+        <span id="coverGroomName">জিহাদ</span>
+        <span class="amp">&amp;</span>
+        <span id="coverBrideName">মেমুন</span>
+      </h2>
+      <p class="cover-date" id="coverDate"></p>
+      <button type="button" class="open-seal-btn" id="openInviteBtn">
+        <span class="seal-ring" aria-hidden="true"></span>
+        <span class="seal-text">আমন্ত্রণপত্র খুলুন ✦</span>
+      </button>
     </div>
-    <button type="button" class="edit-toggle" id="openEditorBtn">তথ্য এডিট করুন</button>
-  </div>
+  </section>
 
-  <main class="card-wrapper">
-    <article class="invite-card">
-      <div class="ornament top-ornament" aria-hidden="true">✦ ✦ ✦</div>
+  <main class="card-wrapper" id="cardWrapper">
+    <article class="invite-card" id="inviteCard">
+      <div class="card-shimmer" aria-hidden="true"></div>
+      <div class="ornament top-ornament reveal" style="--delay: 0.05s" aria-hidden="true">✦ ✦ ✦</div>
 
-      <p class="tagline" id="tagline"></p>
+      <p class="tagline reveal" style="--delay: 0.12s" id="tagline"></p>
 
-      <div class="couple-photos" id="couplePhotos">
+      <div class="couple-photos reveal" style="--delay: 0.2s" id="couplePhotos">
         <div class="photo-frame" id="groomPhotoFrame">
           <img id="groomPhotoImg" alt="বরের ছবি" hidden />
-          <span class="photo-fallback" id="groomPhotoFallback">আ</span>
+          <span class="photo-fallback" id="groomPhotoFallback">জি</span>
         </div>
         <div class="photo-frame" id="bridePhotoFrame">
           <img id="bridePhotoImg" alt="কনের ছবি" hidden />
-          <span class="photo-fallback" id="bridePhotoFallback">সা</span>
+          <span class="photo-fallback" id="bridePhotoFallback">মে</span>
         </div>
       </div>
 
-      <h1 class="couple-names">
+      <h1 class="couple-names reveal" style="--delay: 0.28s">
         <span id="groomName"></span>
         <span class="amp">&amp;</span>
         <span id="brideName"></span>
       </h1>
 
-      <p class="invite-message" id="inviteMessage"></p>
+      <p class="invite-message reveal" style="--delay: 0.36s" id="inviteMessage"></p>
 
-      <section class="date-banner" aria-label="Date and Time">
+      <section class="date-banner reveal" style="--delay: 0.44s" aria-label="Date and Time">
         <div class="date-main" id="displayDate"></div>
         <div class="date-sub" id="displayDayTime"></div>
       </section>
 
       <!-- কাউন্টডাউন -->
-      <section class="countdown" id="countdown" aria-label="Countdown">
+      <section class="countdown reveal" style="--delay: 0.52s" id="countdown" aria-label="Countdown">
         <div class="cd-box">
           <span class="cd-num" id="cdDays">00</span>
           <span class="cd-label">দিন</span>
@@ -78,13 +92,13 @@
       </section>
 
       <!-- অনুষ্ঠান সূচি -->
-      <section class="events-section">
+      <section class="events-section reveal" style="--delay: 0.6s">
         <h2 class="section-title">অনুষ্ঠান সূচি</h2>
         <div class="events-grid" id="eventsGrid"></div>
       </section>
 
       <!-- ভেন্যু -->
-      <section class="venue-section">
+      <section class="venue-section reveal" style="--delay: 0.68s">
         <h2 class="section-title">স্থান</h2>
         <p class="venue-name" id="venueName"></p>
         <p class="venue-address" id="venueAddress"></p>
@@ -92,54 +106,15 @@
           <a id="mapBtn" class="btn btn-outline" target="_blank" rel="noopener noreferrer">
             গুগল ম্যাপে দেখুন
           </a>
-          <a id="rsvpBtn" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+          <a id="rsvpBtn" class="btn btn-primary btn-shine" target="_blank" rel="noopener noreferrer">
             WhatsApp-এ কনফার্ম করুন
           </a>
         </div>
       </section>
 
-      <div class="ornament bottom-ornament" aria-hidden="true">✦ ✦ ✦</div>
+      <div class="ornament bottom-ornament reveal" style="--delay: 0.76s" aria-hidden="true">✦ ✦ ✦</div>
     </article>
   </main>
-
-  <!-- লাইভ এডিটর মডাল -->
-  <div class="modal-backdrop" id="editorModal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
-      <div class="modal-header">
-        <h2 id="editorTitle">ইনভিটেশন তথ্য পরিবর্তন করুন</h2>
-        <button type="button" class="close-btn" id="closeEditorBtn" aria-label="Close">&times;</button>
-      </div>
-      <form id="editorForm" class="editor-form">
-        <div class="form-row">
-          <label>বরের নাম <input type="text" name="groomName" required /></label>
-          <label>কনের নাম <input type="text" name="brideName" required /></label>
-        </div>
-        <div class="form-row">
-          <label>বরের ছবি আপলোড <input type="file" id="groomPhotoFile" accept="image/*" /></label>
-          <label>কনের ছবি আপলোড <input type="file" id="bridePhotoFile" accept="image/*" /></label>
-        </div>
-        <label>শিরোনাম <input type="text" name="tagline" /></label>
-        <label>আমন্ত্রণ বার্তা <textarea name="inviteMessage" rows="2"></textarea></label>
-        <div class="form-row">
-          <label>তারিখ (লেখা) <input type="text" name="displayDate" /></label>
-          <label>বার ও সময় <input type="text" name="displayDayTime" /></label>
-        </div>
-        <label>কাউন্টডাউন তারিখ ও সময় <input type="datetime-local" name="weddingDateISO" /></label>
-        <div class="form-row">
-          <label>ভেন্যুর নাম <input type="text" name="venueName" /></label>
-          <label>ঠিকানা <input type="text" name="venueAddress" /></label>
-        </div>
-        <div class="form-row">
-          <label>গুগল ম্যাপ লিংক <input type="url" name="mapUrl" /></label>
-          <label>WhatsApp নম্বর (যেমন 88017...) <input type="text" name="whatsappNumber" /></label>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-outline" id="copyShareLinkBtn">শেয়ার লিংক কপি করুন</button>
-          <button type="submit" class="btn btn-primary">প্রিভিউ আপডেট করুন</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <script src="config.js"></script>
   <script src="script.js"></script>

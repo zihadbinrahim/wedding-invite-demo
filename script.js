@@ -1,33 +1,10 @@
 (function () {
   const baseConfig = { ...(window.WEDDING_CONFIG || {}) };
   const params = new URLSearchParams(window.location.search);
-
-  // URL প্যারামিটার থেকে ডেটা থাকলে তা অগ্রাধিকার পাবে (সহজে শেয়ার করার জন্য)
-  const overrideKeys = [
-    "theme",
-    "groomName",
-    "brideName",
-    "tagline",
-    "inviteMessage",
-    "displayDate",
-    "displayDayTime",
-    "weddingDateISO",
-    "venueName",
-    "venueAddress",
-    "mapUrl",
-    "whatsappNumber"
-  ];
-  overrideKeys.forEach((key) => {
-    if (params.get(key)) baseConfig[key] = params.get(key);
-  });
-
-  // ?preview=0 দিলে উপরের এডিট/থিম বার লুকানো থাকবে (বন্ধুদের পাঠানোর সময়)
-  if (params.get("preview") === "0") {
-    const bar = document.getElementById("previewBar");
-    if (bar) bar.style.display = "none";
-  }
+  const isAdminPreview = params.get("adminPreview") === "1";
 
   let countdownTimer = null;
+  let lastSecond = null;
 
   function setText(id, value) {
     const el = document.getElementById(id);
@@ -37,25 +14,40 @@
   function applyTheme(theme) {
     baseConfig.theme = theme;
     document.body.setAttribute("data-theme", theme);
-    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.setTheme === theme);
-    });
   }
 
   function renderEvents(events) {
     const grid = document.getElementById("eventsGrid");
     if (!grid) return;
     grid.innerHTML = "";
-    (events || []).forEach((ev) => {
+    (events || []).forEach((ev, idx) => {
       const card = document.createElement("div");
       card.className = "event-item";
-      card.innerHTML = `
-        <h3>${ev.title || ""}</h3>
-        <p class="event-meta">${ev.date || ""} • ${ev.time || ""}</p>
-        <p class="event-meta">${ev.location || ""}</p>
-      `;
+      card.style.setProperty("--item-index", String(idx));
+
+      const titleEl = document.createElement("h3");
+      titleEl.textContent = ev.title || "";
+
+      const timeEl = document.createElement("p");
+      timeEl.className = "event-meta";
+      timeEl.textContent = [ev.date, ev.time].filter(Boolean).join(" • ");
+
+      const locEl = document.createElement("p");
+      locEl.className = "event-meta";
+      locEl.textContent = ev.location || "";
+
+      card.appendChild(titleEl);
+      card.appendChild(timeEl);
+      card.appendChild(locEl);
       grid.appendChild(card);
     });
+  }
+
+  function triggerTick(el) {
+    if (!el) return;
+    el.classList.remove("tick");
+    void el.offsetWidth;
+    el.classList.add("tick");
   }
 
   function startCountdown(isoDate) {
@@ -64,7 +56,7 @@
 
     function update() {
       const now = Date.now();
-      const diff = Math.max(0, target - now);
+      const diff = Number.isFinite(target) ? Math.max(0, target - now) : 0;
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       const minutes = Math.floor((diff / (1000 * 60)) % 60);
@@ -73,7 +65,16 @@
       setText("cdDays", String(days).padStart(2, "0"));
       setText("cdHours", String(hours).padStart(2, "0"));
       setText("cdMinutes", String(minutes).padStart(2, "0"));
-      setText("cdSeconds", String(seconds).padStart(2, "0"));
+
+      const secStr = String(seconds).padStart(2, "0");
+      const secEl = document.getElementById("cdSeconds");
+      if (secEl) {
+        secEl.textContent = secStr;
+        if (lastSecond !== null && lastSecond !== secStr) {
+          triggerTick(secEl);
+        }
+        lastSecond = secStr;
+      }
     }
 
     update();
@@ -101,7 +102,12 @@
 
   function render() {
     applyTheme(baseConfig.theme || "royal");
-    document.title = `${baseConfig.groomName} & ${baseConfig.brideName} - Wedding Invitation`;
+    document.title = `${baseConfig.groomName || ""} & ${baseConfig.brideName || ""} - Wedding Invitation`;
+
+    setText("coverTagline", baseConfig.tagline);
+    setText("coverGroomName", baseConfig.groomName);
+    setText("coverBrideName", baseConfig.brideName);
+    setText("coverDate", baseConfig.displayDate);
 
     setText("tagline", baseConfig.tagline);
     setText("groomName", baseConfig.groomName);
@@ -130,79 +136,165 @@
     }
   }
 
-  // থিম সুইচার
-  document.querySelectorAll("[data-set-theme]").forEach((btn) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme));
-  });
+  // অ্যাম্বিয়েন্ট পার্টিকেল ও সেলিব্রেশন বার্স্ট
+  const particleSystem = (function initParticles() {
+    const canvas = document.getElementById("particleCanvas");
+    if (!canvas) return { burst: () => {} };
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return { burst: () => {} };
 
-  // এডিটর মডাল
-  const modal = document.getElementById("editorModal");
-  const form = document.getElementById("editorForm");
-  const openBtn = document.getElementById("openEditorBtn");
-  const closeBtn = document.getElementById("closeEditorBtn");
-  const copyBtn = document.getElementById("copyShareLinkBtn");
-  const groomPhotoFile = document.getElementById("groomPhotoFile");
-  const bridePhotoFile = document.getElementById("bridePhotoFile");
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return { burst: () => {} };
 
-  function bindPhotoUpload(inputEl, configKey) {
-    inputEl?.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        baseConfig[configKey] = String(reader.result || "");
-        render();
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener("resize", () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    function getThemeColors() {
+      const theme = document.body.getAttribute("data-theme") || "royal";
+      if (theme === "floral") return ["rgba(201,100,115,0.45)", "rgba(235,160,170,0.45)", "rgba(244,205,212,0.5)"];
+      if (theme === "minimal") return ["rgba(26,26,26,0.16)", "rgba(120,120,120,0.2)"];
+      return ["rgba(212,175,55,0.5)", "rgba(245,217,126,0.4)", "rgba(255,244,210,0.35)"];
+    }
+
+    function createAmbientParticle(randomY) {
+      const colors = getThemeColors();
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : height + 10,
+        r: 1.5 + Math.random() * 2.8,
+        vy: -(0.22 + Math.random() * 0.45),
+        vx: (Math.random() - 0.5) * 0.35,
+        alpha: 0.3 + Math.random() * 0.55,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        wobble: Math.random() * Math.PI * 2,
+        isBurst: false
       };
-      reader.readAsDataURL(file);
+    }
+
+    const ambientCount = Math.min(34, Math.max(16, Math.floor(width / 38)));
+    const particles = Array.from({ length: ambientCount }, () => createAmbientParticle(true));
+    const bursts = [];
+
+    function burst(cx, cy) {
+      const colors = getThemeColors();
+      for (let i = 0; i < 42; i++) {
+        const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.25;
+        const speed = 2.2 + Math.random() * 4.8;
+        bursts.push({
+          x: cx,
+          y: cy,
+          r: 2 + Math.random() * 3.2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.012,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          isBurst: true
+        });
+      }
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.wobble += 0.02;
+        p.x += p.vx + Math.sin(p.wobble) * 0.25;
+        p.y += p.vy;
+
+        if (p.y < -12 || p.x < -12 || p.x > width + 12) {
+          particles[i] = createAmbientParticle(false);
+          continue;
+        }
+
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += 0.06;
+        b.life -= b.decay;
+
+        if (b.life <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = b.life;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+    return { burst };
+  })();
+
+  // ওয়েলকাম কভার ও কার্ড রিভিল
+  function revealCard(withBurst, originX, originY) {
+    const cover = document.getElementById("welcomeCover");
+    document.body.classList.remove("cover-active");
+    if (cover && !cover.hidden) {
+      cover.classList.add("is-closing");
+      setTimeout(() => {
+        cover.hidden = true;
+      }, 750);
+    }
+    if (withBurst) {
+      particleSystem.burst(originX ?? window.innerWidth / 2, originY ?? window.innerHeight / 2);
+    }
+    requestAnimationFrame(() => {
+      document.body.classList.add("is-revealed");
     });
   }
 
-  bindPhotoUpload(groomPhotoFile, "groomPhoto");
-  bindPhotoUpload(bridePhotoFile, "bridePhoto");
+  function setupCover() {
+    const cover = document.getElementById("welcomeCover");
+    const openBtn = document.getElementById("openInviteBtn");
+    const useCover = baseConfig.enableWelcomeCover !== false && !isAdminPreview;
 
-  openBtn?.addEventListener("click", () => {
-    overrideKeys.forEach((key) => {
-      const input = form.elements[key];
-      if (input) input.value = baseConfig[key] || "";
-    });
-    modal.hidden = false;
-  });
+    if (useCover && cover && openBtn) {
+      cover.hidden = false;
+      document.body.classList.add("cover-active");
+      openBtn.addEventListener("click", (e) => {
+        const rect = openBtn.getBoundingClientRect();
+        revealCard(true, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      });
+    } else {
+      if (cover) cover.hidden = true;
+      requestAnimationFrame(() => {
+        document.body.classList.add("is-revealed");
+      });
+    }
+  }
 
-  closeBtn?.addEventListener("click", () => {
-    modal.hidden = true;
-  });
-
-  form?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    overrideKeys.forEach((key) => {
-      const input = form.elements[key];
-      if (input && input.value.trim()) {
-        baseConfig[key] = input.value.trim();
+  // অ্যাডমিন পেজের লাইভ প্রিভিউর জন্য
+  if (isAdminPreview) {
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "WEDDING_PREVIEW_UPDATE" && event.data.config) {
+        Object.assign(baseConfig, event.data.config);
+        render();
       }
     });
-    render();
-    modal.hidden = true;
-  });
-
-  copyBtn?.addEventListener("click", async () => {
-    const shareParams = new URLSearchParams();
-    overrideKeys.forEach((key) => {
-      const input = form.elements[key];
-      const val = input ? input.value.trim() : baseConfig[key];
-      if (val) shareParams.set(key, val);
-    });
-    shareParams.set("theme", baseConfig.theme || "royal");
-    shareParams.set("preview", "0");
-
-    const url = `${window.location.origin}${window.location.pathname}?${shareParams.toString()}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      copyBtn.textContent = "কপি হয়েছে!";
-      setTimeout(() => (copyBtn.textContent = "শেয়ার লিংক কপি করুন"), 2000);
-    } catch {
-      window.prompt("এই লিংকটি কপি করুন:", url);
-    }
-  });
+  }
 
   render();
+  setupCover();
 })();

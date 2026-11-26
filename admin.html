@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Panel — Wedding Invitation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- অ্যাডমিন লক স্ক্রিন (পিন ছাড়া কেউ এডিট অপশন দেখতে পারবে না) -->
+  <main class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-badge">ADMIN ONLY</div>
+      <h1>অ্যাডমিন লগইন</h1>
+      <p class="lock-subtitle">ইনভিটেশন এডিট করতে আপনার অ্যাডমিন পিন দিন।</p>
+      <form id="unlockForm" class="lock-form">
+        <input
+          type="password"
+          id="pinInput"
+          inputmode="numeric"
+          placeholder="অ্যাডমিন পিন লিখুন"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit" class="btn btn-primary">আনলক করুন</button>
+      </form>
+      <p class="lock-error" id="lockError" hidden>পিন সঠিক নয়। আবার চেষ্টা করুন।</p>
+    </div>
+  </main>
+
+  <!-- অ্যাডমিন ওয়ার্কস্পেস (আনলক করার পরই দৃশ্যমান হবে) -->
+  <div class="admin-workspace" id="adminWorkspace" hidden>
+    <header class="admin-header">
+      <div>
+        <h1>অ্যাডমিন কন্ট্রোল প্যানেল</h1>
+        <p>এখানে পরিবর্তন করে নতুন <code>config.js</code> ডাউনলোড বা কপি করে ফোল্ডারে সেভ করুন।</p>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          ইনভিটেশন পেজ দেখুন
+        </a>
+        <button type="button" id="lockBtn" class="btn btn-outline">লক করুন</button>
+      </div>
+    </header>
+
+    <div class="admin-grid">
+      <section class="editor-panel">
+        <div class="panel-block">
+          <h2>থিম ও অ্যানিমেশন কভার</h2>
+          <div class="theme-pills" id="themePills">
+            <button type="button" class="pill" data-theme="royal">Royal Gold</button>
+            <button type="button" class="pill" data-theme="floral">Floral Pastel</button>
+            <button type="button" class="pill" data-theme="minimal">Modern Minimal</button>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="enableWelcomeCover" />
+            <span>শুরুতে "আমন্ত্রণপত্র খুলুন" অ্যানিমেটেড কভার দেখাও</span>
+          </label>
+        </div>
+
+        <form id="adminForm" class="admin-form">
+          <div class="form-row">
+            <label>বরের নাম <input type="text" name="groomName" required /></label>
+            <label>কনের নাম <input type="text" name="brideName" required /></label>
+          </div>
+
+          <div class="form-row">
+            <label>বরের ছবির ফাইল/লিংক <input type="text" name="groomPhoto" placeholder="zihad.jpg" /></label>
+            <label>কনের ছবির ফাইল/লিংক <input type="text" name="bridePhoto" placeholder="maymoon.jpg" /></label>
+          </div>
+
+          <div class="form-row">
+            <label>বরের ছবি প্রিভিউ টেস্ট <input type="file" id="groomPhotoUpload" accept="image/*" /></label>
+            <label>কনের ছবি প্রিভিউ টেস্ট <input type="file" id="bridePhotoUpload" accept="image/*" /></label>
+          </div>
+
+          <label>শিরোনাম <input type="text" name="tagline" /></label>
+          <label>আমন্ত্রণ বার্তা <textarea name="inviteMessage" rows="2"></textarea></label>
+
+          <div class="form-row">
+            <label>তারিখ (লেখা) <input type="text" name="displayDate" /></label>
+            <label>বার ও সময় <input type="text" name="displayDayTime" /></label>
+          </div>
+
+          <label>কাউন্টডাউন তারিখ ও সময় <input type="datetime-local" name="weddingDateISO" /></label>
+
+          <div class="form-row">
+            <label>ভেন্যুর নাম <input type="text" name="venueName" /></label>
+            <label>ঠিকানা <input type="text" name="venueAddress" /></label>
+          </div>
+
+          <div class="form-row">
+            <label>গুগল ম্যাপ লিংক <input type="url" name="mapUrl" /></label>
+            <label>WhatsApp নম্বর <input type="text" name="whatsappNumber" /></label>
+          </div>
+
+          <label>WhatsApp RSVP বার্তা <input type="text" name="rsvpMessage" /></label>
+
+          <div class="events-editor">
+            <div class="events-header">
+              <h2>অনুষ্ঠান সূচি</h2>
+              <button type="button" id="addEventBtn" class="btn btn-sm">+ ইভেন্ট যোগ করুন</button>
+            </div>
+            <div id="eventsList" class="events-list"></div>
+          </div>
+
+          <div class="panel-block">
+            <label>
+              নতুন অ্যাডমিন পিন (পরিবর্তন করতে চাইলে লিখুন, নাহলে খালি রাখুন)
+              <input type="password" id="newPinInput" inputmode="numeric" placeholder="যেমন: 5678" />
+            </label>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="downloadConfigBtn" class="btn btn-primary">
+              config.js ডাউনলোড করুন
+            </button>
+            <button type="button" id="copyConfigBtn" class="btn btn-outline">
+              config.js কপি করুন
+            </button>
+          </div>
+          <p class="save-note" id="saveStatus"></p>
+        </form>
+      </section>
+
+      <section class="preview-panel">
+        <div class="preview-header">
+          <h2>লাইভ প্রিভিউ</h2>
+          <span>গেস্টরা ঠিক এভাবেই দেখবে</span>
+        </div>
+        <div class="phone-frame">
+          <iframe id="previewFrame" src="index.html?adminPreview=1" title="Invitation Live Preview"></iframe>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
